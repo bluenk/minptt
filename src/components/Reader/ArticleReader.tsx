@@ -110,6 +110,11 @@ import {
   safeHttpUrl,
   YouTubeCard,
 } from './MediaWidgets';
+import {
+  ArticleImageExpandContext,
+  holdElementInPlace,
+  type HeldAnchor,
+} from './imageExpandAll';
 import { ReportContentModal } from '../Moderation/ReportContentModal';
 import type { ReportContentTarget } from '../../lib/legalLinks';
 import { handleBoardModeCopy, renderBoardModeText } from './boardModeCells';
@@ -3579,6 +3584,7 @@ export function ArticleReader({
   const articleContentElRef = useRef<HTMLElement | null>(null);
   articleContentElRef.current = articleContentEl;
   const scrollAnchorCleanupRef = useRef<(() => void) | null>(null);
+  const heldAnchorRef = useRef<HeldAnchor | null>(null);
   const userInteractingRef = useRef(false);
   const touchActiveRef = useRef(false);
   const pointerActiveRef = useRef(false);
@@ -3594,6 +3600,8 @@ export function ArticleReader({
   const [readerToast, setReaderToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [isPushing, setIsPushing] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  // Article whose images were all expanded by long press while auto-load is off
+  const [expandAllImagesKey, setExpandAllImagesKey] = useState<string | null>(null);
   const [pushFilter, setPushFilter] = useState<PushFilter>('all');
   const [filterUserId, setFilterUserId] = useState<string | null>(null);
   const [highlightUserId, setHighlightUserId] = useState<string | null>(null);
@@ -3769,6 +3777,11 @@ export function ArticleReader({
       getScrollEl: () => scrollElRef.current,
       isUserInteracting: () =>
         userInteractingRef.current || Date.now() < momentumScrollUntilRef.current,
+      realignHeldAnchor: () => {
+        if (!heldAnchorRef.current) return false;
+        heldAnchorRef.current.realign();
+        return true;
+      },
     }),
     [],
   );
@@ -4625,6 +4638,7 @@ export function ArticleReader({
       bottomRefreshPendingRef.current = null;
       prevLivePushCountRef.current = { articleKey: '', count: 0 };
       setLightboxIdx(null);
+      setExpandAllImagesKey(null);
       setCopiedAid(false);
       setSharedToast(false);
       setReaderToast(null);
@@ -4687,6 +4701,7 @@ export function ArticleReader({
       prevLivePushCountRef.current = { articleKey: key, count: article.pushes.length };
       const prevSeen = getLastReadFloor(article.board, article.id);
       setLightboxIdx(null);
+      setExpandAllImagesKey(null);
       setCopiedAid(false);
       setSharedToast(false);
       setReaderToast(null);
@@ -5098,6 +5113,43 @@ export function ArticleReader({
     );
     setLightboxIdx(idx >= 0 ? idx : 0);
   }, []);
+
+  const handleExpandAllImages = useCallback(
+    (getAnchorEl: () => HTMLElement | null) => {
+      const scroller = scrollElRef.current;
+      cancelActiveScrollAnchor();
+      if (scroller) {
+        const held = holdElementInPlace({
+          scroller,
+          content: articleContentElRef.current,
+          getEl: getAnchorEl,
+          onEnd: () => {
+            if (heldAnchorRef.current === held) heldAnchorRef.current = null;
+            if (scrollAnchorCleanupRef.current === held?.release) {
+              scrollAnchorCleanupRef.current = null;
+            }
+          },
+        });
+        heldAnchorRef.current = held;
+        scrollAnchorCleanupRef.current = held?.release ?? null;
+      }
+      setExpandAllImagesKey(articleKeyRef.current);
+    },
+    [cancelActiveScrollAnchor],
+  );
+
+  const expandAllImages = articleKey !== '' && expandAllImagesKey === articleKey;
+  const hasMultipleImages = (article?.media.length ?? 0) > 1;
+  const imageExpandContextValue = useMemo(
+    () => ({
+      expandAll: expandAllImages,
+      showHint: hasMultipleImages,
+      onExpandAll: handleExpandAllImages,
+      // The scroller never sees the release because the pressed button is already unmounted
+      onPressRelease: resetUserInteraction,
+    }),
+    [expandAllImages, hasMultipleImages, handleExpandAllImages, resetUserInteraction],
+  );
 
   const handleToggleBoardMode = useCallback(() => {
     setBoardMode((v) => {
@@ -6423,6 +6475,7 @@ export function ArticleReader({
 
         {/* Scrollable Content (Pull-to-Refresh for pushes) */}
         <ScrollAnchorContext.Provider value={scrollAnchorContextValue}>
+        <ArticleImageExpandContext.Provider value={imageExpandContextValue}>
         <div
           ref={setScrollEl}
           style={{ overflowAnchor: 'none' }}
@@ -7468,6 +7521,7 @@ export function ArticleReader({
             </article>
           )}
         </div>
+        </ArticleImageExpandContext.Provider>
         </ScrollAnchorContext.Provider>
 
         {/* Floating Pills above QuickPushBar (Floor Return + Live-Mode New Pushes) */}

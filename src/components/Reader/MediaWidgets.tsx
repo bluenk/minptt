@@ -38,6 +38,7 @@ import {
   shouldDismissSheet,
   type VelocitySample,
 } from '../../hooks/useSheetSwipeDismiss';
+import { ArticleImageExpandContext, useImageExpandLongPress } from './imageExpandAll';
 
 const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const MAX_MEDIA_CACHE_ENTRIES = 300;
@@ -100,6 +101,8 @@ export function clearMediaWidgetCachesForTests(): void {
 export interface ScrollAnchorContextValue {
   getScrollEl: () => HTMLDivElement | null;
   isUserInteracting: () => boolean;
+  /** Re-aligns the element held in place after a "show all images" press; false when none is held. */
+  realignHeldAnchor?: () => boolean;
 }
 
 export const ScrollAnchorContext = createContext<ScrollAnchorContextValue | null>(null);
@@ -128,7 +131,8 @@ function measureElementHeight(el: HTMLElement | null): number {
  * (e.g., image finishes decoding or link preview expands from 0px -> ~240px),
  * synchronously adjusts `scrollTop += delta` before paint — unless the user is
  * currently interacting (touch/pointer/wheel or within cooldown), in which case
- * we NEVER touch `scrollTop`.
+ * we NEVER touch `scrollTop`. The one exception is the stationary long press that
+ * expands every image: the pressed image is then held in place instead.
  */
 function useAboveViewportScrollAnchor(anchorKey: string) {
   const scrollAnchor = useContext(ScrollAnchorContext);
@@ -155,6 +159,7 @@ function useAboveViewportScrollAnchor(anchorKey: string) {
     const delta = nextHeight - prevHeight;
     prevHeightRef.current = nextHeight;
     if (!el || delta === 0 || !scrollAnchor) return;
+    if (scrollAnchor.realignHeldAnchor?.()) return;
     if (scrollAnchor.isUserInteracting()) return;
     const scroller = scrollAnchor.getScrollEl();
     if (!scroller || scroller.scrollTop <= 0) return;
@@ -220,7 +225,9 @@ export function AutoImage({
     imgState.key === stateKey
       ? imgState
       : { key: stateKey, expanded: autoLoad, candidateIdx: 0, failed: false, loaded: false };
-  const { expanded, candidateIdx, failed, loaded } = activeState;
+  const { candidateIdx, failed, loaded } = activeState;
+  const imageExpand = useContext(ArticleImageExpandContext);
+  const expanded = activeState.expanded || Boolean(imageExpand?.expandAll);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const setExpanded = useCallback(
     (next: boolean) =>
@@ -274,6 +281,11 @@ export function AutoImage({
     },
     [wrapperRef],
   );
+  const { holding, onPointerDown, onContextMenu } = useImageExpandLongPress({
+    enabled: Boolean(imageExpand) && !expanded,
+    onLongPress: () => imageExpand?.onExpandAll(() => wrapperRef.current),
+    onRelease: () => imageExpand?.onPressRelease(),
+  });
 
   const candidates = useMemo(
     () => orderCandidatesWithCache(cacheKey, getImageFallbackCandidates(url, originalUrl)),
@@ -338,16 +350,23 @@ export function AutoImage({
         ref={setWrapperEl}
         type="button"
         onClick={() => setExpanded(true)}
-        className="my-1 inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+        onPointerDown={onPointerDown}
+        onContextMenu={onContextMenu}
+        className="no-touch-callout my-1 inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
       >
         <ImageIcon className="h-3.5 w-3.5 text-[var(--accent-strong)]" />
-        點擊展開圖片
+        {imageExpand?.showHint ? '點擊展開圖片 · 長按全部展開' : '點擊展開圖片'}
       </button>
     );
   }
 
   return (
-    <div ref={setWrapperEl} className={`my-2 w-full ${compact ? 'sm:max-w-md' : 'max-w-full'}`}>
+    <div
+      ref={setWrapperEl}
+      className={`my-2 w-full ${compact ? 'sm:max-w-md' : 'max-w-full'}${
+        holding ? ' no-touch-callout' : ''
+      }`}
+    >
       <button
         type="button"
         aria-label="檢視圖片"
