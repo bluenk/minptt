@@ -1287,7 +1287,7 @@ export function SettingsPanel({
                 自動展開文章與推文圖片
               </div>
               <div className="mt-0.5 text-[0.6875rem] leading-relaxed text-[var(--text-muted)]">
-                關閉後改為點擊才載入，可節省行動網路流量
+                關閉後改為點擊才載入，長按可展開整篇圖片，可節省行動網路流量
               </div>
             </div>
             <button
