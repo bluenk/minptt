@@ -467,6 +467,8 @@ describe('ArticleList filters, search presets, #AID/URL jump, Escape, Over-18 & 
     )!;
     expect(categoryTag.className).toContain('bg-[var(--accent-soft)]');
     expect(categoryTag.className).toContain('text-[0.8em]');
+    // A plain inline box keeps the tag text centred at fractional sizes (ultra density)
+    expect(categoryTag.className).not.toMatch(/inline-block|leading-none/);
     // Push-count column scales with the same variable so two digits never clip
     expect(firstRow.innerHTML).toContain('w-[calc(1.25rem*var(--list-font-scale,1))]');
     expect(firstRow.innerHTML).not.toMatch(/text-\[\d+px\]/);

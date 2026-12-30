@@ -15,10 +15,12 @@ export const LIST_META_FONT_CLASS =
 
 /**
  * Category tag inside an article-list title. Sized in `em` so it follows the title across densities
- * and font scales, and kept shorter than the title line box so it never makes a row taller.
+ * and font scales. Stays a plain inline box on purpose: an `inline-block` with its own line height
+ * gets its baseline rounded at fractional sizes, pushing the text off-centre (visible in ultra).
+ * Inline vertical padding never affects row height.
  */
 export const LIST_CATEGORY_TAG_CLASS =
-  'mr-1.5 inline-block rounded bg-[var(--accent-soft)] px-[0.4em] py-[0.15em] align-[0.1em] text-[0.8em] font-medium leading-none text-[var(--accent-strong)]';
+  'mr-1.5 whitespace-nowrap rounded bg-[var(--accent-soft)] px-[0.4em] py-[0.07em] align-[0.07em] text-[0.8em] font-medium text-[var(--accent-strong)]';
 
 /** Push-count column: just wide enough for two digits or `爆` at the list title size. */
 export const LIST_PUSH_COUNT_WIDTH_CLASS = 'w-[calc(1.25rem*var(--list-font-scale,1))]';
