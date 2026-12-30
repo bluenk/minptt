@@ -58,6 +58,7 @@ import {
   getPushTagColorClass,
   getPushUserIdColorClass,
   getReaderMobileDockClusterClass,
+  LIST_CATEGORY_TAG_CLASS,
   LIST_META_FONT_CLASS,
   LIST_PUSH_COUNT_WIDTH_CLASS,
   LIST_TITLE_FONT_CLASS,
@@ -1039,7 +1040,8 @@ export function SettingsPanel({
                   data-testid="settings-preview-list-title"
                   className={`truncate leading-[1.2] text-[var(--text-primary)] ${LIST_TITLE_FONT_CLASS}`}
                 >
-                  [情報] 即時字體大小預覽
+                  <span className={LIST_CATEGORY_TAG_CLASS}>情報</span>
+                  即時字體大小預覽
                 </div>
                 <div
                   data-testid="settings-preview-list-meta"

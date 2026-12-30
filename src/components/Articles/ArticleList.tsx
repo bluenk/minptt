@@ -72,6 +72,7 @@ import { LoadingProgressBar, ProgressiveLoadingCard } from '../Layout/LoadingSta
 import { ReportContentModal } from '../Moderation/ReportContentModal';
 import type { ReportContentTarget } from '../../lib/legalLinks';
 import {
+  LIST_CATEGORY_TAG_CLASS,
   LIST_META_FONT_CLASS,
   LIST_PUSH_COUNT_WIDTH_CLASS,
   LIST_TITLE_FONT_CLASS,
@@ -510,7 +511,7 @@ const ArticleRow = React.memo(function ArticleRow({
           }`}
         >
           {art.isReply && <span className="text-[var(--text-muted)]">Re: </span>}
-          {art.category && <span>[{art.category}] </span>}
+          {art.category && <span className={LIST_CATEGORY_TAG_CLASS}>{art.category}</span>}
           <span>{titleWithoutCat}</span>
         </div>
 

@@ -13,6 +13,13 @@ export const LIST_TITLE_FONT_CLASS =
 export const LIST_META_FONT_CLASS =
   'text-[length:calc(0.71875rem*var(--list-font-scale,1))]';
 
+/**
+ * Category tag inside an article-list title. Sized in `em` so it follows the title across densities
+ * and font scales, and kept shorter than the title line box so it never makes a row taller.
+ */
+export const LIST_CATEGORY_TAG_CLASS =
+  'mr-1.5 inline-block rounded bg-[var(--accent-soft)] px-[0.4em] py-[0.15em] align-[0.1em] text-[0.8em] font-medium leading-none text-[var(--accent-strong)]';
+
 /** Push-count column: just wide enough for two digits or `爆` at the list title size. */
 export const LIST_PUSH_COUNT_WIDTH_CLASS = 'w-[calc(1.25rem*var(--list-font-scale,1))]';
 
