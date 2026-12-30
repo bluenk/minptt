@@ -1657,7 +1657,7 @@ describe('useAppStore', () => {
         expect(m1.store.history[0]?.board).toBe('NBA');
         expect(m1.store.settings.theme).toBe('dark');
         expect(m1.store.settings.fontSize).toBe('md');
-        expect(m1.store.settings.compactList).toBe(false);
+        expect(m1.store.settings.compactList).toBe(true);
       } finally {
         m1.unmount();
       }
@@ -3042,8 +3042,8 @@ describe('useAppStore', () => {
         expect(fresh.store.settings.fontSize).toBe('md');
         expect(fresh.store.settings.articleFontScale).toBeNull();
         expect(fresh.store.settings.pushColorStyle).toBe('modern');
-        expect(fresh.store.settings.listDensity).toBe('comfortable');
-        expect(fresh.store.settings.compactList).toBe(false);
+        expect(fresh.store.settings.listDensity).toBe('compact');
+        expect(fresh.store.settings.compactList).toBe(true);
         expect(fresh.store.settings.hideHotThumbnailsInUltra).toBe(true);
         expect(document.documentElement.style.getPropertyValue('--font-scale')).toBe('1');
         expect(document.documentElement.style.getPropertyValue('--list-font-scale')).toBe('1');
@@ -3067,6 +3067,19 @@ describe('useAppStore', () => {
         expect(document.documentElement.style.getPropertyValue('--article-font-scale')).toBe('1.15');
       } finally {
         legacy.unmount();
+      }
+
+      // 2b. An explicit legacy compactList: false keeps the roomier layout instead of the compact default
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ settings: { compactList: false } }),
+      );
+      const legacyRoomy = mountStore();
+      try {
+        expect(legacyRoomy.store.settings.listDensity).toBe('comfortable');
+        expect(legacyRoomy.store.settings.compactList).toBe(false);
+      } finally {
+        legacyRoomy.unmount();
       }
 
       // 3. Explicit fontScale wins over mismatched legacy fontSize, clamps out-of-range, and listDensity wins over compactList

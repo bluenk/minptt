@@ -103,6 +103,9 @@ import {
   getReaderMobileDockClusterClass,
   getReaderWidthClass,
   PUSH_OP_BADGE_CLASS,
+  ARTICLE_BODY_FONT_CLASS,
+  PUSH_CONTENT_LAYOUT_CLASS,
+  PUSH_HEADER_CLASS,
   PUSH_TEXT_FONT_CLASS,
 } from '../../lib/pushColorClasses';
 import {
@@ -471,9 +474,6 @@ function ansiClassToCss(colorClass?: string): string {
 
 type PushColorStyle = 'modern' | 'classic';
 type PushSheetOpenSource = 'click' | 'touch' | 'contextmenu';
-
-const ARTICLE_BODY_FONT_CLASS =
-  'text-[length:calc(0.96875rem*var(--article-font-scale,1))] leading-[1.72]';
 
 function matchesPushUser(p: PushItem, targetUserId: string, authorId: string): boolean {
   if (p.userId === targetUserId) return true;
@@ -1142,7 +1142,7 @@ const ArticleBody = React.memo(function ArticleBody({
       <>
         <div
           data-surface="dark"
-          className="-mx-4 mt-4 overflow-hidden rounded-none border-y border-x-0 border-slate-800 bg-black shadow-lg sm:mx-0 sm:rounded-xl sm:border-x"
+          className="-mx-3 mt-4 overflow-hidden rounded-none border-y border-x-0 border-slate-800 bg-black shadow-lg sm:mx-0 sm:rounded-xl sm:border-x"
         >
           <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-950/95 px-3 py-1.5 text-[0.6875rem] text-slate-300">
             <span className="inline-flex min-w-0 items-center gap-1.5 truncate whitespace-nowrap font-semibold text-emerald-400">
@@ -1197,7 +1197,7 @@ const ArticleBody = React.memo(function ArticleBody({
       >
         {lines.map((line, idx) => {
           if (line.segments.length === 0) {
-            return <div key={idx} className="h-3.5" />;
+            return <div key={idx} className="h-[1.25em]" />;
           }
           if (line.isMeta) {
             return (
@@ -1443,7 +1443,7 @@ const PushRow = React.memo(function PushRow({
         data-highlighted={isUserHighlighted ? 'true' : undefined}
         data-highlight-active={isUserHighlightActive ? 'true' : undefined}
         {...longPressHandlers}
-        className={`no-touch-callout pointer-fine:select-text! px-3 py-2.5 transition-[background-color,box-shadow,opacity] sm:px-3.5 ${
+        className={`no-touch-callout pointer-fine:select-text! px-3 py-1.5 transition-[background-color,box-shadow,opacity] sm:px-3.5 ${
           isHighlighted
             ? isUserHighlighted
               ? 'border-l-2 border-l-[var(--accent)] pl-[0.625rem] sm:pl-[0.75rem] ring-1 ring-inset ring-[var(--accent)] bg-[var(--accent)]/10'
@@ -1461,7 +1461,7 @@ const PushRow = React.memo(function PushRow({
           mergedWithPrev
             ? 'border-t-0 pt-0.5'
             : sameAsPrev && !isFirstNew
-              ? 'border-t-0 pt-1.5'
+              ? 'border-t-0 pt-1'
               : ''
         } ${
           mergedWithNext ? 'border-b-0! pb-0.5' : ''
@@ -1479,7 +1479,7 @@ const PushRow = React.memo(function PushRow({
           }`}
         >
           {mergedWithPrev && !editing && !isTombstone ? (
-            <div className={`break-words ${pushContentColorClass} ${PUSH_TEXT_FONT_CLASS}`}>
+            <div className={`${PUSH_CONTENT_LAYOUT_CLASS} ${pushContentColorClass} ${PUSH_TEXT_FONT_CLASS}`}>
               {renderRichSegments(
                 p.segments,
                 autoLoadImages,
@@ -1490,7 +1490,7 @@ const PushRow = React.memo(function PushRow({
             </div>
           ) : (
             <>
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className={PUSH_HEADER_CLASS}>
             <span
               data-testid={`push-tag-${p.floor}`}
               className={`inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded px-0.5 text-[0.6875rem] font-bold leading-none ${tagColor}`}
@@ -1501,13 +1501,21 @@ const PushRow = React.memo(function PushRow({
                 effectiveHeaderTag
               )}
             </span>
+            <button
+              type="button"
+              onClick={() => onSelectUser(buildUserSheetTarget(), 'click')}
+              title="點擊開啟此 ID 的快捷選單"
+              className={`no-touch-callout min-w-0 truncate select-none font-medium ${userIdColorClass}`}
+            >
+              {p.userId}
+            </button>
             {!isNestComment &&
               !isTombstone &&
               (effectiveHeaderTag === '推' || effectiveHeaderTag === '噓') &&
               groupVoteCount > 1 && (
                 <span
                   data-testid={`push-tag-count-${p.floor}`}
-                  className={`font-mono-num -ml-1 shrink-0 text-[0.65625rem] font-bold leading-none ${
+                  className={`shrink-0 text-[0.6875rem] font-bold tabular-nums leading-none ${
                     pushColorStyle === 'classic'
                       ? effectiveHeaderTag === '推'
                         ? 'text-[var(--ansi-hl)]'
@@ -1520,14 +1528,6 @@ const PushRow = React.memo(function PushRow({
                   ×{groupVoteCount}
                 </span>
               )}
-            <button
-              type="button"
-              onClick={() => onSelectUser(buildUserSheetTarget(), 'click')}
-              title="點擊開啟此 ID 的快捷選單"
-              className={`no-touch-callout min-w-0 truncate select-none font-semibold ${userIdColorClass}`}
-            >
-              {p.userId}
-            </button>
               {p.isOp && (
                 <span className={PUSH_OP_BADGE_CLASS}>
                   原PO
@@ -1563,12 +1563,12 @@ const PushRow = React.memo(function PushRow({
                           : '點擊引用樓層'
                       }
                       aria-label={`引用 ${p.floor}F`}
-                      className="no-touch-callout font-mono-num select-none rounded px-1 py-0.5 text-right text-[0.65625rem] font-medium text-[var(--text-muted)] transition hover:bg-[var(--accent)]/15 hover:text-[var(--accent-strong)] active:scale-95"
+                      className="no-touch-callout select-none rounded px-1 py-0.5 text-right text-[0.6875rem] tabular-nums text-[var(--text-muted)] transition hover:bg-[var(--accent)]/15 hover:text-[var(--accent-strong)] active:scale-95"
                     >
                       {formatPushFloorLabel(p.floor, groupEndFloor)}
                     </button>
                     {timeOnly && (
-                      <span className="font-mono-num text-right text-[0.65625rem] text-[var(--text-muted)]">
+                      <span className="text-right text-[0.6875rem] tabular-nums text-[var(--text-muted)]">
                         {timeOnly}
                       </span>
                     )}
@@ -1580,14 +1580,14 @@ const PushRow = React.memo(function PushRow({
             {p.isDeleted ? (
               <div
                 data-testid={`comment-deleted-${p.floor}`}
-                className="mt-1 text-xs italic text-[var(--text-muted)]"
+                className="mt-0.5 pl-6 text-xs italic text-[var(--text-muted)]"
               >
                 此留言已由作者刪除
               </div>
             ) : p.isRemoved ? (
               <div
                 data-testid={`comment-removed-${p.floor}`}
-                className="mt-1 text-xs italic text-[var(--text-muted)]"
+                className="mt-0.5 pl-6 text-xs italic text-[var(--text-muted)]"
               >
                 此留言已被板主移除{p.removalReason ? `（${p.removalReason}）` : ''}
               </div>
@@ -1683,7 +1683,7 @@ const PushRow = React.memo(function PushRow({
               </div>
             ) : (
               <div
-                className={`mt-1 break-words ${pushContentColorClass} ${PUSH_TEXT_FONT_CLASS}`}
+                className={`mt-0.5 ${PUSH_CONTENT_LAYOUT_CLASS} ${pushContentColorClass} ${PUSH_TEXT_FONT_CLASS}`}
               >
                 {p.commentLines && p.commentLines.length > 0 ? (
                   <div
@@ -1719,7 +1719,7 @@ const PushRow = React.memo(function PushRow({
             )}
 
             {canManageOwnComment && !editing && !isTombstone && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <div className="mt-1 flex flex-wrap items-center gap-2 pl-6">
                 {!confirmingDelete ? (
                   <>
                     <button
@@ -1823,7 +1823,7 @@ const PushRow = React.memo(function PushRow({
             </span>
           </div>
           <div
-            className={`space-y-0.5 whitespace-pre-wrap break-words leading-relaxed text-[var(--text-primary)] ${PUSH_TEXT_FONT_CLASS}`}
+            className={`space-y-0.5 whitespace-pre-wrap break-words leading-normal text-[var(--text-primary)] ${PUSH_TEXT_FONT_CLASS}`}
           >
             {p.inlineReplies.map((line, lineIdx) => {
               if (line.segments.length === 0) {
@@ -6341,7 +6341,7 @@ export function ArticleReader({
           )}
 
           {!requiresOver18 && loading && !article && (
-            <div className={`mx-auto ${readerWidthClass} px-4 pt-5 pb-8 sm:px-6 sm:pb-10`}>
+            <div className={`mx-auto ${readerWidthClass} px-3 pt-5 pb-8 sm:px-6 sm:pb-10`}>
               {preview?.title ? (
                 <header
                   data-testid="reader-loading-preview"
@@ -6433,7 +6433,7 @@ export function ArticleReader({
                   <div className="space-y-4 border-t border-[var(--border-subtle)]/70 pt-5">
                     <div className="minptt-skeleton h-3 w-16 rounded" />
                     {READER_SKELETON_PUSHES.map((width, i) => (
-                      <div key={`push-${i}`} className="space-y-2">
+                      <div key={`push-${i}`} className="space-y-1.5">
                         <div className="flex items-center gap-2">
                           <div className="minptt-skeleton h-4 w-5 rounded" />
                           <div className="minptt-skeleton h-3 w-20 rounded" />
@@ -6525,7 +6525,7 @@ export function ArticleReader({
                   ? 'none'
                   : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
-              className={`mx-auto ${readerWidthClass} px-4 pt-5 pb-8 sm:px-6 sm:pb-10`}
+              className={`mx-auto ${readerWidthClass} px-3 pt-5 pb-8 sm:px-6 sm:pb-10`}
             >
               {/* Inline error banner when a refresh or article switch fails while showing content */}
               {error && (
@@ -6800,7 +6800,7 @@ export function ArticleReader({
                 {/* Unified Seamless Push Surface (Plan A: single border + underline tabs) */}
                 <div
                   data-testid="push-section-card"
-                  className="-mx-4 rounded-none border-x-0 border-y border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:mx-0 sm:overflow-clip sm:rounded-2xl sm:border"
+                  className="-mx-3 rounded-none border-x-0 border-y border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:mx-0 sm:overflow-clip sm:rounded-2xl sm:border"
                 >
                   <div
                     className={`flex items-center justify-between gap-2 px-3 pt-3 sm:px-3.5 ${
@@ -7066,7 +7066,9 @@ export function ArticleReader({
                   {/* Memoized, Incrementally Rendered Push Items */}
                   <div
                     data-testid="push-list-container"
-                    className="divide-y divide-[var(--border-subtle)]"
+                    // Rows are separated by spacing alone; the transparent divider keeps the
+                    // explicit OP-insert borders (`border-b-[var(--border-strong)]`) visible.
+                    className="divide-y divide-transparent py-1"
                   >
                   {filteredPushes.length === 0 ? (
                     <div className="py-10 text-center text-xs text-[var(--text-muted)]">
@@ -7186,7 +7188,7 @@ export function ArticleReader({
                           ? 'pulling'
                           : 'idle'
                   }
-                  className={`no-touch-callout -mx-4 mt-3 flex select-none items-center justify-between gap-2 rounded-none border-x-0 border-y px-3 py-2 text-xs transition-colors duration-150 sm:mx-0 sm:rounded-xl sm:border sm:px-3.5 ${
+                  className={`no-touch-callout -mx-3 mt-3 flex select-none items-center justify-between gap-2 rounded-none border-x-0 border-y px-3 py-2 text-xs transition-colors duration-150 sm:mx-0 sm:rounded-xl sm:border sm:px-3.5 ${
                     isPullUpReady
                       ? 'border-emerald-500/45 bg-emerald-500/12 text-emerald-400'
                       : isPullUpPulling

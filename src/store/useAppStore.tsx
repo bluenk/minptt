@@ -679,11 +679,11 @@ const DEFAULT_STATE: PersistedState = {
     readerDockSide: 'right',
     readerWidth: 'standard',
     readTitleStyle: 'distinct',
-    listDensity: 'comfortable',
+    listDensity: 'compact',
     hideHotThumbnailsInUltra: true,
     autoLoadImages: true,
     mergeConsecutivePushes: true,
-    compactList: false,
+    compactList: true,
     reverseArticleList: false,
     over18Confirmed: false,
     pwaBannerDismissed: false,
@@ -1014,8 +1014,8 @@ function loadState(): PersistedState {
     let resolvedListDensity: ListDensity;
     if (VALID_LIST_DENSITIES.has(rawSettings.listDensity as ListDensity)) {
       resolvedListDensity = rawSettings.listDensity as ListDensity;
-    } else if (rawSettings.compactList === true) {
-      resolvedListDensity = 'compact';
+    } else if (typeof rawSettings.compactList === 'boolean') {
+      resolvedListDensity = rawSettings.compactList ? 'compact' : 'comfortable';
     } else {
       resolvedListDensity = DEFAULT_STATE.settings.listDensity;
     }

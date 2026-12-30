@@ -734,14 +734,14 @@ describe('Issue #42: Continuous font scale in Reader', () => {
 
     const body = view.container.querySelector<HTMLElement>('[data-testid="article-body"]')!;
     expect(body.className).toContain('text-[length:calc(0.96875rem*var(--article-font-scale,1))]');
-    expect(body.className).toContain('leading-[1.72]');
+    expect(body.className).toContain('leading-normal');
 
     const row1 = view.container.querySelector<HTMLElement>('#minptt-floor-1')!;
     const reply1 = view.container.querySelector<HTMLElement>('[data-testid="inline-reply-1"]')!;
     expect(row1.nextElementSibling).toBe(reply1);
     const pushList = view.container.querySelector<HTMLElement>('[data-testid="push-list-container"]')!;
     const scaledPushNodes = Array.from(pushList.querySelectorAll<HTMLElement>('div')).filter((el) =>
-      el.className.includes('text-[length:calc(0.875rem*var(--article-font-scale,1))]'),
+      el.className.includes('text-[length:calc(0.9375rem*var(--article-font-scale,1))]'),
     );
     // Push body + independent OP-insert block body (disjoint siblings -> no double scaling)
     expect(scaledPushNodes.length).toBe(2);
@@ -780,7 +780,7 @@ describe('Issue #47: Mobile full-bleed push list & inline push tag header', () =
     const cardTokens = card.className.split(/\s+/);
     expect(cardTokens).toEqual(
       expect.arrayContaining([
-        '-mx-4',
+        '-mx-3',
         'rounded-none',
         'border-x-0',
         'border-y',
@@ -795,7 +795,7 @@ describe('Issue #47: Mobile full-bleed push list & inline push tag header', () =
     const list = view.container.querySelector<HTMLElement>('[data-testid="push-list-container"]')!;
     expect(card.contains(list)).toBe(true);
     expect(list.className).toContain('divide-y');
-    expect(list.className).not.toContain('-mx-4');
+    expect(list.className).not.toContain('-mx-3');
     expect(list.className).not.toContain('border-y');
 
     const tablist = view.container.querySelector<HTMLElement>('[role="tablist"]')!;
@@ -805,7 +805,7 @@ describe('Issue #47: Mobile full-bleed push list & inline push tag header', () =
     expect(tablist.className).toContain('sm:px-3.5');
 
     const footer = view.container.querySelector<HTMLElement>('[data-testid="live-bottom-footer"]')!;
-    expect(footer.className).toContain('-mx-4');
+    expect(footer.className).toContain('-mx-3');
     expect(footer.className).toContain('rounded-none');
     expect(footer.className).toContain('border-x-0');
     expect(footer.className).toContain('px-3');
@@ -822,6 +822,10 @@ describe('Issue #47: Mobile full-bleed push list & inline push tag header', () =
     const tag1 = row1.querySelector<HTMLElement>('[data-testid="push-tag-1"]')!;
     const userBtn1 = findButtonByText(row1, 'alice')!;
     expect(tag1.parentElement).toBe(userBtn1.parentElement);
+
+    // Push text is indented past the tag so it lines up under the author ID, merged rows included
+    expect(row1.querySelector('.pl-6')?.textContent).toBeTruthy();
+    expect(view.container.querySelector('#minptt-floor-2 .pl-6')?.textContent).toBeTruthy();
 
     // Consecutive sameAsPrev merges by default (hides repeated ID & hairline) and restores
     // border-l-2 left connector when mergeConsecutivePushes is disabled

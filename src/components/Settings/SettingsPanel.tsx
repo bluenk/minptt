@@ -52,11 +52,17 @@ import { resolveBbsAccountState } from '../../lib/bbsAccountState';
 import { pttBbsSession } from '../../bbs/session';
 import { isNativeApp, openExternalUrl } from '../../native/pttNative';
 import {
+  ARTICLE_BODY_FONT_CLASS,
   ARTICLE_TITLE_FONT_CLASS,
   getPushContentColorClass,
   getPushTagColorClass,
   getPushUserIdColorClass,
   getReaderMobileDockClusterClass,
+  LIST_META_FONT_CLASS,
+  LIST_PUSH_COUNT_WIDTH_CLASS,
+  LIST_TITLE_FONT_CLASS,
+  PUSH_CONTENT_LAYOUT_CLASS,
+  PUSH_HEADER_CLASS,
   PUSH_OP_BADGE_CLASS,
   PUSH_TEXT_FONT_CLASS,
 } from '../../lib/pushColorClasses';
@@ -768,7 +774,7 @@ export function SettingsPanel({
               <div
                 data-testid="settings-push-color-preview"
                 data-push-color-style={settings.pushColorStyle}
-                className="space-y-1.5 px-3 py-2 text-xs leading-snug"
+                className="space-y-2.5 px-3 py-2"
               >
                 {(
                   [
@@ -777,21 +783,25 @@ export function SettingsPanel({
                     { tag: '→', user: 'author', isOp: true, text: '感謝大家回饋' },
                   ] as const
                 ).map((row) => (
-                  <div key={`${row.tag}-${row.user}`} className="flex items-center gap-1.5">
-                    <span
-                      className={`inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded px-0.5 text-[0.6875rem] font-bold leading-none ${getPushTagColorClass(row.tag, settings.pushColorStyle)}`}
+                  <div key={`${row.tag}-${row.user}`}>
+                    <div className={PUSH_HEADER_CLASS}>
+                      <span
+                        className={`inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded px-0.5 text-[0.6875rem] font-bold leading-none ${getPushTagColorClass(row.tag, settings.pushColorStyle)}`}
+                      >
+                        {row.tag}
+                      </span>
+                      <span
+                        className={`shrink-0 font-medium ${getPushUserIdColorClass(settings.pushColorStyle, { isOp: row.isOp })}`}
+                      >
+                        {row.user}
+                      </span>
+                      {row.isOp && <span className={PUSH_OP_BADGE_CLASS}>原PO</span>}
+                    </div>
+                    <div
+                      className={`mt-0.5 ${PUSH_CONTENT_LAYOUT_CLASS} ${getPushContentColorClass(settings.pushColorStyle)} ${PUSH_TEXT_FONT_CLASS}`}
                     >
-                      {row.tag}
-                    </span>
-                    <span
-                      className={`shrink-0 font-semibold ${getPushUserIdColorClass(settings.pushColorStyle, { isOp: row.isOp })}`}
-                    >
-                      {row.user}
-                    </span>
-                    {row.isOp && <span className={PUSH_OP_BADGE_CLASS}>原PO</span>}
-                    <span className={`min-w-0 truncate ${getPushContentColorClass(settings.pushColorStyle)}`}>
                       {row.text}
-                    </span>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -826,7 +836,7 @@ export function SettingsPanel({
             <div className="min-w-0">
               <div className="text-[0.8125rem] font-semibold leading-snug">已讀文章標題區分</div>
               <div className="mt-0.5 text-[0.6875rem] leading-relaxed text-[var(--text-muted)]">
-                看過的文章會自動變淡變細，可依主題調整對比明顯度（皆維持可讀對比）
+                看過的文章標題會自動變淡，可依主題調整對比明顯度（皆維持可讀對比）
               </div>
             </div>
             <div
@@ -861,10 +871,10 @@ export function SettingsPanel({
               })}
             </div>
             <div className="mt-2.5 space-y-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
-              <div className="truncate font-medium text-[var(--text-primary)]">
+              <div className="truncate text-[var(--text-primary)]">
                 未讀 · [閒聊] 這篇文章尚未點開閱讀
               </div>
-              <div className="truncate font-normal text-[var(--text-read)]">
+              <div className="truncate text-[var(--text-read)]">
                 已讀 · [閒聊] 這篇文章已經看過了
               </div>
             </div>
@@ -1018,18 +1028,25 @@ export function SettingsPanel({
             <div className="mb-2 text-[0.6875rem] font-semibold text-[var(--text-muted)]">
               即時預覽
             </div>
-            <div className="pb-2">
+            <div className="flex items-start gap-1.5 pb-2">
               <div
-                data-testid="settings-preview-list-title"
-                className="truncate text-[length:calc(0.90625rem*var(--list-font-scale,1))] font-medium leading-snug text-[var(--text-primary)]"
+                className={`flex shrink-0 justify-center leading-[1.2] tabular-nums text-amber-300 ${LIST_PUSH_COUNT_WIDTH_CLASS} ${LIST_TITLE_FONT_CLASS}`}
               >
-                [情報] 即時字體大小預覽
+                28
               </div>
-              <div
-                data-testid="settings-preview-list-meta"
-                className="font-mono-num mt-0.5 text-[length:calc(0.71875rem*var(--list-font-scale,1))] text-[var(--text-muted)]"
-              >
-                12/28 · MinPtt
+              <div className="min-w-0 flex-1">
+                <div
+                  data-testid="settings-preview-list-title"
+                  className={`truncate leading-[1.2] text-[var(--text-primary)] ${LIST_TITLE_FONT_CLASS}`}
+                >
+                  [情報] 即時字體大小預覽
+                </div>
+                <div
+                  data-testid="settings-preview-list-meta"
+                  className={`mt-0.5 leading-tight tabular-nums text-[var(--text-muted)] ${LIST_META_FONT_CLASS}`}
+                >
+                  12/28 - MinPtt
+                </div>
               </div>
             </div>
             <div className="border-t border-[var(--border-subtle)] pt-2">
@@ -1041,26 +1058,30 @@ export function SettingsPanel({
               </div>
               <p
                 data-testid="settings-preview-article-body"
-                className="text-[length:calc(0.96875rem*var(--article-font-scale,1))] leading-[1.72] text-[var(--text-primary)]"
+                className={`${ARTICLE_BODY_FONT_CLASS} text-[var(--text-primary)]`}
               >
                 文章內文會隨滑桿即時縮放，保留系統無障礙設定。
               </p>
               <div
                 data-testid="settings-preview-push-line"
                 data-push-color-style={settings.pushColorStyle}
-                className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs leading-snug"
+                className="mt-1.5"
               >
-                <span
-                  className={`inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded px-0.5 text-[0.6875rem] font-bold leading-none ${getPushTagColorClass('推', settings.pushColorStyle)}`}
+                <div className={PUSH_HEADER_CLASS}>
+                  <span
+                    className={`inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded px-0.5 text-[0.6875rem] font-bold leading-none ${getPushTagColorClass('推', settings.pushColorStyle)}`}
+                  >
+                    推
+                  </span>
+                  <span className={`font-medium ${getPushUserIdColorClass(settings.pushColorStyle)}`}>
+                    minptt
+                  </span>
+                </div>
+                <div
+                  className={`mt-0.5 ${PUSH_CONTENT_LAYOUT_CLASS} ${getPushContentColorClass(settings.pushColorStyle)} ${PUSH_TEXT_FONT_CLASS}`}
                 >
-                  推
-                </span>
-                <span className={`font-semibold ${getPushUserIdColorClass(settings.pushColorStyle)}`}>
-                  minptt
-                </span>
-                <span className={`${getPushContentColorClass(settings.pushColorStyle)} ${PUSH_TEXT_FONT_CLASS}`}>
                   推文配色也會同步預覽
-                </span>
+                </div>
               </div>
             </div>
           </div>
@@ -1143,7 +1164,7 @@ export function SettingsPanel({
                 合併同作者連續推文
               </div>
               <div className="mt-0.5 text-[0.6875rem] leading-relaxed text-[var(--text-muted)]">
-                同作者緊鄰的連續推文僅在第一則顯示 ID，並隱藏分隔線與重複時間
+                同作者緊鄰的連續推文僅在第一則顯示 ID，並隱藏重複時間
               </div>
             </div>
             <ToggleSwitch

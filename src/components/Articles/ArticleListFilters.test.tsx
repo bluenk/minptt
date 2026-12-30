@@ -459,9 +459,13 @@ describe('ArticleList filters, search presets, #AID/URL jump, Escape, Over-18 & 
     const firstRow = boardView.container.querySelector(
       '[data-testid="article-list-items"] button',
     ) as HTMLButtonElement;
-    expect(firstRow.innerHTML).toContain('text-[length:calc(0.90625rem*var(--list-font-scale,1))]');
+    expect(firstRow.innerHTML).toContain('text-[length:calc(0.9375rem*var(--list-font-scale,1))]');
     expect(firstRow.innerHTML).toContain('text-[length:calc(0.71875rem*var(--list-font-scale,1))]');
-    expect(firstRow.innerHTML).toContain('text-[length:calc(0.6875rem*var(--list-font-scale,1))]');
+    // Category renders as plain bracketed title text, not a tinted badge
+    expect(firstRow.textContent).toContain(`[${makeDefaultProps().articles[0].category}] `);
+    expect(firstRow.innerHTML).not.toContain('bg-[var(--accent-soft)]');
+    // Push-count column scales with the same variable so two digits never clip
+    expect(firstRow.innerHTML).toContain('w-[calc(1.25rem*var(--list-font-scale,1))]');
     expect(firstRow.innerHTML).not.toMatch(/text-\[\d+px\]/);
     boardView.unmount();
 
@@ -508,7 +512,11 @@ describe('ArticleList filters, search presets, #AID/URL jump, Escape, Over-18 & 
   });
 
   it('renders single-line truncated ultra-compact rows when listDensity is "ultra" and preserves comfortable/compact padding', () => {
-    // 1. Comfortable (default) -> py-3
+    // 1. Comfortable -> py-3
+    window.localStorage.setItem(
+      'minptt_state_v1',
+      JSON.stringify({ settings: { listDensity: 'comfortable' } }),
+    );
     const comfortView = renderWithStore(<ArticleList {...makeDefaultProps()} />);
     const comfortRow = comfortView.container.querySelector(
       '[data-testid="article-list-items"] button',
@@ -517,17 +525,15 @@ describe('ArticleList filters, search presets, #AID/URL jump, Escape, Over-18 & 
     expect(comfortRow.className.split(/\s+/)).toContain('py-3');
     comfortView.unmount();
 
-    // 2. Compact -> py-2
-    window.localStorage.setItem(
-      'minptt_state_v1',
-      JSON.stringify({ settings: { listDensity: 'compact' } }),
-    );
+    // 2. Compact (default) -> py-1.5, same title size as comfortable
+    window.localStorage.removeItem('minptt_state_v1');
     const compactView = renderWithStore(<ArticleList {...makeDefaultProps()} />);
     const compactRow = compactView.container.querySelector(
       '[data-testid="article-list-items"] button',
     ) as HTMLButtonElement;
     expect(compactRow.getAttribute('data-density')).toBe('compact');
-    expect(compactRow.className.split(/\s+/)).toContain('py-2');
+    expect(compactRow.className.split(/\s+/)).toContain('py-1.5');
+    expect(compactRow.innerHTML).toContain('text-[length:calc(0.9375rem*var(--list-font-scale,1))]');
     compactView.unmount();
 
     // 3. Ultra -> py-1, compact push pill, single-line truncated title with leading-tight, and compact pinned row

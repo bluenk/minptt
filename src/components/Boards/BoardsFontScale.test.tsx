@@ -284,7 +284,7 @@ describe('BoardsPanel font scaling (BOARD_FONT_SCALE_CLASSES)', () => {
       const nameEl = Array.from(mobileRow.querySelectorAll('span')).find(
         (s) => s.textContent?.trim() === 'MobileComm',
       )!;
-      const classPill = Array.from(mobileRow.querySelectorAll('span')).find(
+      const classLabel = Array.from(mobileRow.querySelectorAll('span')).find(
         (s) => s.textContent?.trim() === '手機',
       )!;
       const nuserBadge = Array.from(mobileRow.querySelectorAll('span')).find(
@@ -294,13 +294,14 @@ describe('BoardsPanel font scaling (BOARD_FONT_SCALE_CLASSES)', () => {
 
       expectHasClasses(nameEl, EXPECTED_SCALED.boardName, 'favorite board name');
       expectHasClasses(subtitleEl, EXPECTED_SCALED.subtitle, 'favorite board subtitle');
-      expectHasClasses(classPill, [...EXPECTED_SCALED.badge, 'shrink-0'], 'favorite class pill');
+      expectHasClasses(classLabel, [...EXPECTED_SCALED.subtitle, 'shrink-0'], 'favorite class label');
+      expect(classLabel.parentElement).toBe(nameEl.parentElement);
       expectHasClasses(nuserBadge, [...EXPECTED_SCALED.badge, 'shrink-0'], 'favorite nuser badge');
 
       view.unmount();
     });
 
-    it('applies CSS-variable rem scale classes to Hot Boards rows (rank, board name, class pill, subtitle, online badge)', () => {
+    it('applies CSS-variable rem scale classes to Hot Boards rows (rank, board name, class label, subtitle, online badge)', () => {
       const view = renderPanel({ fontSize, activeTab: 'hot' });
 
       const stockRow = view.container.querySelector('[data-hot-board="Stock"]') as HTMLElement;
@@ -313,7 +314,7 @@ describe('BoardsPanel font scaling (BOARD_FONT_SCALE_CLASSES)', () => {
       const nameEl = Array.from(stockRow.querySelectorAll('span')).find(
         (s) => s.textContent?.trim() === 'Stock',
       )!;
-      const classPill = Array.from(stockRow.querySelectorAll('span')).find(
+      const classLabel = Array.from(stockRow.querySelectorAll('span')).find(
         (s) => s.textContent?.trim() === '股海',
       )!;
       const nuserBadge = Array.from(stockRow.querySelectorAll('span')).find(
@@ -324,7 +325,8 @@ describe('BoardsPanel font scaling (BOARD_FONT_SCALE_CLASSES)', () => {
       expectHasClasses(rankEl, [...scaleCfg.rank.split(' '), 'shrink-0'], 'hot rank');
       expectHasClasses(nameEl, EXPECTED_SCALED.boardName, 'hot board name');
       expectHasClasses(subtitleEl, [...EXPECTED_SCALED.subtitle, scaleCfg.hotSubtitleIndent], 'hot board subtitle');
-      expectHasClasses(classPill, [...EXPECTED_SCALED.badge, 'shrink-0'], 'hot class pill');
+      expectHasClasses(classLabel, [...EXPECTED_SCALED.subtitle, 'shrink-0'], 'hot class label');
+      expect(classLabel.parentElement).toBe(nameEl.parentElement);
       expectHasClasses(nuserBadge, [...EXPECTED_SCALED.badge, 'shrink-0'], 'hot nuser badge');
 
       view.unmount();
@@ -355,7 +357,8 @@ describe('BoardsPanel font scaling (BOARD_FONT_SCALE_CLASSES)', () => {
 
       expectHasClasses(favName, EXPECTED_SCALED.boardName, 'search matched board name');
       expectHasClasses(favSub, EXPECTED_SCALED.subtitle, 'search matched subtitle');
-      expectHasClasses(favClass, [...EXPECTED_SCALED.badge, 'shrink-0'], 'search matched class pill');
+      expectHasClasses(favClass, [...EXPECTED_SCALED.subtitle, 'shrink-0'], 'search matched class label');
+      expect(favClass.parentElement).toBe(favName.parentElement);
       expectHasClasses(favNuser, [...EXPECTED_SCALED.badge, 'shrink-0'], 'search matched nuser badge');
 
       // 2. Search matching site board (non-favorite)

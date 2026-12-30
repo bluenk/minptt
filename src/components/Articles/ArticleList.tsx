@@ -71,6 +71,11 @@ import { PullToRefreshIndicator } from '../Layout/PullToRefreshIndicator';
 import { LoadingProgressBar, ProgressiveLoadingCard } from '../Layout/LoadingState';
 import { ReportContentModal } from '../Moderation/ReportContentModal';
 import type { ReportContentTarget } from '../../lib/legalLinks';
+import {
+  LIST_META_FONT_CLASS,
+  LIST_PUSH_COUNT_WIDTH_CLASS,
+  LIST_TITLE_FONT_CLASS,
+} from '../../lib/pushColorClasses';
 
 export const LONG_PRESS_DELAY_MS = 450;
 export const LONG_PRESS_MOVE_THRESHOLD_PX = 10;
@@ -218,11 +223,9 @@ interface ArticleListProps {
 }
 
 interface ArticleFontScaleConfig {
-  pushBadge: string;
-  reBadge: string;
-  categoryBadge: string;
+  title: string;
+  ultraTitle: string;
   meta: string;
-  boardBadge: string;
   pinnedBadge: string;
   pinnedTitle: string;
   pinnedMeta: string;
@@ -234,11 +237,9 @@ interface ArticleFontScaleConfig {
 }
 
 const SCALED_ARTICLE_FONT_CLASSES: ArticleFontScaleConfig = {
-  pushBadge: 'text-[length:calc(0.6875rem*var(--list-font-scale,1))]',
-  reBadge: 'text-[length:calc(0.625rem*var(--list-font-scale,1))]',
-  categoryBadge: 'text-[length:calc(0.6875rem*var(--list-font-scale,1))]',
-  meta: 'text-[length:calc(0.71875rem*var(--list-font-scale,1))]',
-  boardBadge: 'text-[length:calc(0.6875rem*var(--list-font-scale,1))]',
+  title: LIST_TITLE_FONT_CLASS,
+  ultraTitle: 'text-[length:calc(0.84375rem*var(--list-font-scale,1))]',
+  meta: LIST_META_FONT_CLASS,
   pinnedBadge: 'text-[length:calc(0.65625rem*var(--list-font-scale,1))]',
   pinnedTitle: 'text-[length:calc(0.8125rem*var(--list-font-scale,1))]',
   pinnedMeta: 'text-[length:calc(0.71875rem*var(--list-font-scale,1))]',
@@ -260,23 +261,20 @@ function getArticleFontScale(fontSize: FontSizeScale): ArticleFontScaleConfig {
   return ARTICLE_FONT_SCALE_CLASSES[fontSize] ?? ARTICLE_FONT_SCALE_CLASSES.md;
 }
 
-function getPushBadgeStyle(pushRaw: string, score: number): string {
-  if (pushRaw === '爆' || score >= 100) {
-    return 'bg-rose-500/18 text-rose-400 border border-rose-500/30 font-bold';
-  }
-  if (score >= 50) {
-    return 'bg-amber-500/16 text-amber-400 border border-amber-500/25 font-bold';
-  }
-  if (score >= 10) {
-    return 'bg-amber-500/10 text-amber-300 font-semibold';
-  }
-  if (score > 0) {
-    return 'bg-emerald-500/10 text-emerald-400 font-medium';
-  }
-  if (pushRaw.startsWith('X')) {
-    return 'bg-slate-500/15 text-slate-400 border border-slate-500/20 font-bold';
-  }
+function getPushCountColorClass(pushRaw: string, score: number): string {
+  if (pushRaw === '爆' || score >= 100) return 'text-rose-400';
+  if (score >= 50) return 'text-amber-400';
+  if (score >= 10) return 'text-amber-300';
+  if (score > 0) return 'text-emerald-400';
+  if (pushRaw.startsWith('X')) return 'text-slate-400';
   return 'text-[var(--text-muted)]';
+}
+
+/** Row gap & padding per density, shared by article rows, pinned rows, and loading skeletons. */
+function getListRowSpacingClass(listDensity: ListDensity): string {
+  if (listDensity === 'ultra') return 'gap-1.5 px-2 py-1';
+  if (listDensity === 'compact') return 'gap-1.5 px-2 py-1.5';
+  return 'gap-2 px-3 py-3';
 }
 
 function useRowLongPress(
@@ -430,11 +428,17 @@ const ArticleRow = React.memo(function ArticleRow({
 }: ArticleRowProps) {
   const titleWithoutCat = art.category
     ? art.title.replace(/^(?:(?:Re|Fw|R):\s*)?\[[^\]]+\]\s*/i, '')
-    : art.title;
+    : art.isReply
+      ? art.title.replace(/^(?:Re|R):\s*/i, '')
+      : art.title;
   const hotItem = isHotFeed ? (art as HotArticleItem) : null;
   const fontScale = getArticleFontScale(fontSize);
   const isUltra = listDensity === 'ultra';
   const isCompact = listDensity === 'compact';
+  // Push count and title share size & line height so their first lines stay on one baseline
+  const titleTypeClass = isUltra
+    ? `leading-tight ${fontScale.ultraTitle}`
+    : `${isCompact ? 'leading-[1.2]' : 'leading-snug'} ${fontScale.title}`;
   const pressHandlers = useRowLongPress(art, onSelect, onOpenActions, onLongPressTouchEnd);
   const [thumbLoaded, setThumbLoaded] = useState(false);
   const thumbImgRef = useRef<HTMLImageElement | null>(null);
@@ -466,9 +470,11 @@ const ArticleRow = React.memo(function ArticleRow({
                   ? 'auto 52px'
                   : 'auto 42px'
                 : isHotFeed
-                  ? 'auto 78px'
+                  ? isCompact
+                    ? 'auto 65px'
+                    : 'auto 78px'
                   : isCompact
-                    ? 'auto 58px'
+                    ? 'auto 47px'
                     : 'auto 74px',
             }),
         WebkitTouchCallout: 'none',
@@ -476,9 +482,9 @@ const ArticleRow = React.memo(function ArticleRow({
         userSelect: 'none',
       }}
       className={`group no-touch-callout flex w-full select-none items-start text-left transition-[background-color,opacity] ${
-        isUltra
-          ? 'gap-1.5 px-2.5 py-1'
-          : `gap-2 px-3 ${isHotFeed ? 'min-h-[4.875rem] py-2' : isCompact ? 'py-2' : 'py-3'}`
+        isHotFeed && !isUltra && !isCompact
+          ? 'min-h-[4.875rem] gap-2 px-3 py-2'
+          : `${getListRowSpacingClass(listDensity)} ${isHotFeed && isCompact ? 'min-h-[4.0625rem]' : ''}`
       } ${
         art.isDeleted
           ? 'cursor-default opacity-45'
@@ -487,83 +493,47 @@ const ArticleRow = React.memo(function ArticleRow({
             : 'active:bg-[var(--bg-active)] hover:bg-[var(--bg-hover)]'
       }`}
     >
-      {/* Push Count Pill */}
+      {/* Push Count */}
       <div
-        className={`mt-0.5 flex shrink-0 justify-center ${
-          isUltra
-            ? 'w-[calc(1.4375rem*var(--list-font-scale,1))]'
-            : 'w-[calc(1.625rem*var(--list-font-scale,1))]'
-        }`}
+        className={`flex shrink-0 justify-center whitespace-nowrap tabular-nums ${LIST_PUSH_COUNT_WIDTH_CLASS} ${titleTypeClass} ${getPushCountColorClass(art.pushRaw, art.pushScore)}`}
       >
-        <span
-          className={`font-mono-num inline-flex min-w-full items-center justify-center whitespace-nowrap rounded-md px-0.5 leading-tight ${
-            isUltra ? 'py-0' : 'py-0.5'
-          } ${fontScale.pushBadge} ${getPushBadgeStyle(art.pushRaw, art.pushScore)}`}
-        >
-          {art.pushRaw || '·'}
-        </span>
+        {art.pushRaw || '·'}
       </div>
 
       {/* Title + Meta */}
       <div className="min-w-0 flex-1">
         <div
           className={`${
-            isUltra
-              ? 'truncate leading-tight'
-              : `leading-snug ${isHotFeed ? 'line-clamp-2' : ''}`
-          } ${
-            isCompact || isUltra
-              ? 'text-[length:calc(0.84375rem*var(--list-font-scale,1))]'
-              : 'text-[length:calc(0.90625rem*var(--list-font-scale,1))]'
-          } ${
-            read && !selected
-              ? 'font-normal text-[var(--text-read)]'
-              : 'font-medium text-[var(--text-primary)]'
+            isUltra ? 'truncate' : `break-words ${isHotFeed ? 'line-clamp-2' : ''}`
+          } ${titleTypeClass} ${
+            read && !selected ? 'text-[var(--text-read)]' : 'text-[var(--text-primary)]'
           }`}
         >
-          {art.isReply && (
-            <span
-              className={`mr-1 inline-block rounded bg-[var(--bg-elevated)] px-1 align-middle font-semibold text-[var(--text-muted)] ${
-                isUltra ? 'py-0' : 'py-0.5'
-              } ${fontScale.reBadge}`}
-            >
-              Re
-            </span>
-          )}
-          {art.category && (
-            <span
-              className={`inline-block rounded bg-[var(--accent-soft)] align-middle font-semibold text-[var(--accent-strong)] ${
-                isUltra ? 'mr-1 px-1 py-0' : 'mr-1.5 px-1.5 py-0.5'
-              } ${fontScale.categoryBadge}`}
-            >
-              {art.category}
-            </span>
-          )}
-          <span className={`align-middle ${isUltra ? '' : 'break-words'}`}>{titleWithoutCat}</span>
+          {art.isReply && <span className="text-[var(--text-muted)]">Re: </span>}
+          {art.category && <span>[{art.category}] </span>}
+          <span>{titleWithoutCat}</span>
         </div>
 
         <div
-          className={`flex items-center text-[var(--text-muted)] ${
-            isUltra ? 'mt-0.5 gap-1 leading-tight' : 'mt-1 gap-1.5'
+          className={`flex items-center gap-1 text-[var(--text-muted)] ${
+            isUltra || isCompact ? 'mt-0.5 leading-tight' : 'mt-1'
           } ${fontScale.meta}`}
         >
           {isHotFeed && showBoardBadge && (
             <span
               data-testid="article-row-board-badge"
-              className={`shrink-0 rounded bg-[var(--bg-elevated)] font-semibold text-[var(--accent-strong)] ${
-                isUltra ? 'px-1 py-0' : 'px-1.5 py-0.5'
-              } ${fontScale.boardBadge}`}
+              className="mr-0.5 shrink-0 font-medium text-[var(--accent-strong)]"
             >
               {art.board}
             </span>
           )}
-          <span className="truncate font-medium text-[var(--text-secondary)]">{art.author}</span>
-          <span aria-hidden="true" className="shrink-0 opacity-50">
-            ·
-          </span>
-          <span className="font-mono-num shrink-0">
+          <span className="shrink-0 tabular-nums">
             {hotItem?.createdAt ? formatRelativeAge(hotItem.createdAt) : art.date}
           </span>
+          <span aria-hidden="true" className="shrink-0">
+            -
+          </span>
+          <span className="truncate">{art.author}</span>
           {bookmarked && (
             <Bookmark
               aria-label="已收藏"
@@ -887,7 +857,6 @@ const PinnedArticleRow = React.memo(function PinnedArticleRow({
   onLongPressTouchEnd: () => void;
 }) {
   const fontScale = getArticleFontScale(fontSize);
-  const isUltra = listDensity === 'ultra';
   const pressHandlers = useRowLongPress(art, onSelect, onOpenActions, onLongPressTouchEnd);
 
   return (
@@ -903,21 +872,15 @@ const PinnedArticleRow = React.memo(function PinnedArticleRow({
         userSelect: 'none',
       }}
       className={`no-touch-callout flex w-full select-none items-center text-left transition-[background-color] hover:bg-[var(--bg-hover)] ${
-        isUltra ? 'gap-2 px-2.5 py-1' : `gap-2.5 px-3.5 ${fontScale.pinnedPadding}`
+        listDensity === 'comfortable' ? `gap-2 px-3 ${fontScale.pinnedPadding}` : getListRowSpacingClass(listDensity)
       } ${selected ? 'bg-[var(--bg-active)]' : ''}`}
     >
-      <span
-        className={`shrink-0 rounded bg-amber-500/15 font-bold text-amber-400 ${
-          isUltra ? 'px-1 py-0' : 'px-1.5 py-0.5'
-        } ${fontScale.pinnedBadge}`}
-      >
+      <span className={`shrink-0 font-medium text-amber-400 ${fontScale.pinnedBadge}`}>
         置底
       </span>
       <span
         className={`truncate ${
-          read && !selected
-            ? 'font-normal text-[var(--text-read)]'
-            : 'font-medium text-[var(--text-primary)]'
+          read && !selected ? 'text-[var(--text-read)]' : 'text-[var(--text-primary)]'
         } ${fontScale.pinnedTitle}`}
       >
         {art.title}
@@ -3168,9 +3131,14 @@ export function ArticleList({
               className="minptt-skeleton-fade divide-y divide-[var(--border-subtle)] select-none"
             >
               {LIST_SKELETON_ROWS.map(([titleWidth, metaWidth], i) => (
-                <div key={i} className="flex items-center gap-2 px-3 py-3">
-                  <div className="minptt-skeleton h-5 w-[calc(1.625rem*var(--list-font-scale,1))] shrink-0 rounded-md" />
-                  <div className="flex-1 space-y-2">
+                <div
+                  key={i}
+                  className={`flex items-start ${getListRowSpacingClass(settings.listDensity)}`}
+                >
+                  <div
+                    className={`minptt-skeleton h-4 shrink-0 rounded ${LIST_PUSH_COUNT_WIDTH_CLASS}`}
+                  />
+                  <div className={`flex-1 ${settings.listDensity === 'comfortable' ? 'space-y-2' : 'space-y-1.5'}`}>
                     <div
                       style={{ width: titleWidth }}
                       className="minptt-skeleton h-4 rounded"
